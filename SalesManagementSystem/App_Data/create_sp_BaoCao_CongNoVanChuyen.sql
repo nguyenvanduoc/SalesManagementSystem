@@ -2,6 +2,7 @@
 -- Author:      Antigravity
 -- Create date: 2026-08-13
 -- Description: Stored Procedures cho Báo cáo công nợ vận chuyển (Bổ sung NgayGiaoHang & HoTenTaiXe)
+-- Update 2026-12-08: Bỏ phiếu nhập Đề nghị ghi (TrangThai = 1) khỏi công nợ vận tải
 -- =============================================
 
 -- 1. sp_BaoCao_CongNoVanChuyen_GetList
@@ -60,7 +61,9 @@ BEGIN
         WHERE (@IDPhuongTien IS NULL OR pn.IDPhuongTien = @IDPhuongTien)
           AND (@HoTenTaiXe IS NULL OR pn.HoTenTaiXe LIKE '%' + @HoTenTaiXe + '%' OR pn.TenNguoiGiao LIKE '%' + @HoTenTaiXe + '%' OR pn.TenNguoiNhan LIKE '%' + @HoTenTaiXe + '%')
           AND pn.IsDeleted = 0
-          AND pn.TrangThai IN (1, 2)
+          -- Chỉ phiếu nhập Đã ghi (2) mới phát sinh công nợ vận tải.
+          -- Phiếu Đề nghị ghi (1) chưa được duyệt => không đưa vào công nợ.
+          AND pn.TrangThai = 2
           AND (@SoPhieuNhap IS NULL OR pn.SoChungTu LIKE '%' + @SoPhieuNhap + '%')
           AND (@TuNgay IS NULL OR CAST(pn.NgayNhap AS DATE) >= CAST(@TuNgay AS DATE))
           AND (@DenNgay IS NULL OR CAST(pn.NgayNhap AS DATE) <= CAST(@DenNgay AS DATE))
