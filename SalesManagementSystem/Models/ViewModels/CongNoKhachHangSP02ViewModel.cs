@@ -11,11 +11,13 @@ namespace SalesManagementSystem.Models.ViewModels
         public string TenKhachHang { get; set; }
         public decimal DuDauKy { get; set; }
         public decimal DoanhThu { get; set; }
+        /// <summary>Tiền trả hàng trong kỳ (phiếu trả hàng đã ghi sổ).</summary>
+        public decimal TraHang { get; set; }
         public decimal ThanhToan { get; set; }
         public decimal KhachThanhToanTruoc { get; set; }
         public decimal HangChoGiao { get; set; }
         public string GhiChu { get; set; }
         
-        public decimal DuCuoiKy => DuDauKy + DoanhThu - ThanhToan;
+        public decimal DuCuoiKy => DuDauKy + DoanhThu - TraHang - ThanhToan;
     }
 }

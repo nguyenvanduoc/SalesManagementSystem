@@ -9,6 +9,7 @@
     
     decimal totalPhaiThu = ViewBag.TotalPhaiThu ?? 0M;
     decimal totalThanhToan = ViewBag.TotalThanhToan ?? 0M;
+    decimal totalTraHang = ViewBag.TotalTraHang ?? 0M;
     decimal currentBalance = ViewBag.CurrentBalance ?? 0M;
 }
 
@@ -75,6 +76,10 @@
                                             {
                                                 <span class="text-primary">@item.SoChungTu</span>
                                             }
+                                            else if (item.LoaiChungTu == "TRẢ HÀNG")
+                                            {
+                                                <span style="color:#e67e22;">@item.SoChungTu</span>
+                                            }
                                             else
                                             {
                                                 <span class="text-success">@item.SoChungTu</span>
@@ -94,14 +99,18 @@
                                         {
                                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2">@item.LoaiChungTu</span>
                                         }
+                                        else if (item.LoaiChungTu == "TRẢ HÀNG")
+                                        {
+                                            <span class="badge rounded-pill px-2" style="background-color:#fdf2e9; color:#e67e22; border:1px solid #f5cba7;">@item.LoaiChungTu</span>
+                                        }
                                         else
                                         {
                                             <span class="text-muted fw-semibold">@item.LoaiChungTu</span>
                                         }
                                     </td>
                                     <td class="align-middle text-start">@item.DienGiai</td>
-                                    <td class="text-end align-middle fw-semibold @(item.PhaiThu > 0 ? "text-dark" : "text-muted")">
-                                        @(item.PhaiThu > 0 ? item.PhaiThu.ToString("N0") : "0")
+                                    <td class="text-end align-middle fw-semibold @(item.PhaiThu > 0 ? "text-dark" : (item.PhaiThu < 0 ? "" : "text-muted"))" style="@(item.PhaiThu < 0 ? "color:#e67e22;" : "")">
+                                        @(item.PhaiThu != 0 ? item.PhaiThu.ToString("N0") : "0")
                                     </td>
                                     <td class="text-end align-middle fw-semibold @(item.ThanhToan > 0 ? "text-success" : "text-muted")">
                                         @(item.ThanhToan > 0 ? item.ThanhToan.ToString("N0") : "0")
@@ -126,19 +135,25 @@
     
     <!-- Tóm tắt số dư -->
     <div class="row g-3 mt-3">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="bg-white border rounded p-3 text-center shadow-sm">
                 <div class="text-muted small fw-semibold text-uppercase mb-1">TỔNG PHẢI THU</div>
                 <h5 class="fw-bold text-dark mb-0">@totalPhaiThu.ToString("N0") <small class="fs-6 fw-normal text-muted">VND</small></h5>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
+            <div class="bg-white border rounded p-3 text-center shadow-sm">
+                <div class="text-muted small fw-semibold text-uppercase mb-1">TỔNG TRẢ HÀNG</div>
+                <h5 class="fw-bold mb-0" style="color:#e67e22;">@totalTraHang.ToString("N0") <small class="fs-6 fw-normal text-muted">VND</small></h5>
+            </div>
+        </div>
+        <div class="col-md-3">
             <div class="bg-white border rounded p-3 text-center shadow-sm">
                 <div class="text-muted small fw-semibold text-uppercase mb-1">TỔNG ĐÃ THU</div>
                 <h5 class="fw-bold text-success mb-0">@totalThanhToan.ToString("N0") <small class="fs-6 fw-normal text-muted">VND</small></h5>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
             <div class="bg-white border rounded p-3 text-center shadow-sm" style="border-left: 4px solid #ef4444!important;">
                 <div class="text-muted small fw-semibold text-uppercase mb-1">DƯ NỢ CÒN LẠI</div>
                 <h5 class="fw-bold text-danger mb-0">@currentBalance.ToString("N0") <small class="fs-6 fw-normal text-muted">VND</small></h5>

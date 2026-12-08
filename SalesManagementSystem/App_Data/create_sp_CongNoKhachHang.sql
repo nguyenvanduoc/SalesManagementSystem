@@ -13,8 +13,15 @@ BEGIN
     DECLARE @TuNgayDate DATE = CAST(@TuNgay AS DATE);
     DECLARE @DenNgayDate DATE = CAST(@DenNgay AS DATE);
 
-    ;WITH InvoicePaid AS (
-        SELECT 
+    ;WITH TraHangTheoDon AS (
+        -- Tiền trả hàng đã trừ công nợ, gom theo đơn hàng
+        SELECT th.IDDonDatHang, SUM(th.SoTienTruCongNo) AS TienTraHang
+        FROM BAN_TraHangBan th
+        WHERE th.TrangThai = 2 AND th.SoTienTruCongNo IS NOT NULL AND th.IDDonDatHang IS NOT NULL
+        GROUP BY th.IDDonDatHang
+    ),
+    InvoicePaid AS (
+        SELECT
             bh.ID AS IDChungTuBanHang,
             bh.IDKhachHang,
             bh.NgayChungTu,
@@ -24,14 +31,20 @@ BEGIN
                 FROM KT_PhieuThuChiTiet ct
                 INNER JOIN KT_PhieuThu pt ON ct.IDPhieuThu = pt.ID
                 WHERE ct.IDChungTuBanHang = bh.ID AND pt.TrangThai = 2 AND ct.LoaiThu IN (1, 3)
-            ), 0) AS DaThuInvoice
+            ), 0) AS DaThuInvoice,
+            -- Trả hàng của đơn được trừ vào chứng từ bán đầu tiên (ID nhỏ nhất) của đơn đó
+            CASE WHEN bh.ID = (SELECT MIN(x.ID) FROM BAN_ChungTuBanHang x
+                               WHERE x.IDDonDatHang = bh.IDDonDatHang AND x.IsDeleted = 0 AND x.TrangThai = 2)
+                 THEN ISNULL(thd.TienTraHang, 0) ELSE 0 END AS TraHangInvoice
         FROM BAN_ChungTuBanHang bh
+        LEFT JOIN TraHangTheoDon thd ON thd.IDDonDatHang = bh.IDDonDatHang
         WHERE bh.IsDeleted = 0 AND bh.TrangThai = 2
     ),
     OverduePerCustomer AS (
-        SELECT 
+        SELECT
             IDKhachHang,
-            SUM(CASE WHEN DATEDIFF(day, NgayChungTu, GETDATE()) > 30 AND (TongCong - DaThuInvoice) > 0 THEN (TongCong - DaThuInvoice) ELSE 0 END) AS TienQuaHan
+            SUM(CASE WHEN DATEDIFF(day, NgayChungTu, GETDATE()) > 30 AND (TongCong - DaThuInvoice - TraHangInvoice) > 0
+                     THEN (TongCong - DaThuInvoice - TraHangInvoice) ELSE 0 END) AS TienQuaHan
         FROM InvoicePaid
         GROUP BY IDKhachHang
     ),
@@ -43,14 +56,23 @@ BEGIN
             ISNULL(tt.TenTinhThanh, '') AS TenTinh,
             kh.SoDienThoai AS DienThoai,
 
-            -- 1. Tồn đầu kỳ: (Tổng nợ bán hàng trước @TuNgay) - (Tổng đã thu trước @TuNgay)
+            -- 1. Tồn đầu kỳ: (Tổng nợ bán hàng trước @TuNgay) - (Tổng trả hàng trước @TuNgay) - (Tổng đã thu trước @TuNgay)
             ISNULL((
-                SELECT SUM(bh.TongCong) 
-                FROM BAN_ChungTuBanHang bh 
-                WHERE bh.IDKhachHang = kh.ID 
-                  AND bh.IsDeleted = 0 
-                  AND bh.TrangThai = 2 
+                SELECT SUM(bh.TongCong)
+                FROM BAN_ChungTuBanHang bh
+                WHERE bh.IDKhachHang = kh.ID
+                  AND bh.IsDeleted = 0
+                  AND bh.TrangThai = 2
                   AND (@TuNgayDate IS NOT NULL AND CAST(bh.NgayChungTu AS DATE) < @TuNgayDate)
+            ), 0)
+            -
+            ISNULL((
+                SELECT SUM(th.SoTienTruCongNo)
+                FROM BAN_TraHangBan th
+                WHERE th.IDKhachHang = kh.ID
+                  AND th.TrangThai = 2
+                  AND th.SoTienTruCongNo IS NOT NULL
+                  AND (@TuNgayDate IS NOT NULL AND CAST(th.NgayChungTu AS DATE) < @TuNgayDate)
             ), 0)
             -
             ISNULL((
@@ -71,6 +93,17 @@ BEGIN
                   AND (@TuNgayDate IS NULL OR CAST(bh.NgayChungTu AS DATE) >= @TuNgayDate)
                   AND (@DenNgayDate IS NULL OR CAST(bh.NgayChungTu AS DATE) <= @DenNgayDate)
             ), 0) AS DoanhThu,
+
+            -- 2b. Trả hàng trong kỳ: phiếu trả hàng đã ghi sổ (giảm công nợ)
+            ISNULL((
+                SELECT SUM(th.SoTienTruCongNo)
+                FROM BAN_TraHangBan th
+                WHERE th.IDKhachHang = kh.ID
+                  AND th.TrangThai = 2
+                  AND th.SoTienTruCongNo IS NOT NULL
+                  AND (@TuNgayDate IS NULL OR CAST(th.NgayChungTu AS DATE) >= @TuNgayDate)
+                  AND (@DenNgayDate IS NULL OR CAST(th.NgayChungTu AS DATE) <= @DenNgayDate)
+            ), 0) AS TraHang,
 
             -- 3. Đã thu trong kỳ: Phát sinh có từ @TuNgay đến @DenNgay
             ISNULL((
@@ -104,12 +137,14 @@ BEGIN
             TenTinh,
             DienThoai,
             DoanhThu,
+            TraHang,
             DaThu,
-            (TonDauKy + DoanhThu - DaThu) AS ConPhaiThu,
+            (TonDauKy + DoanhThu - TraHang - DaThu) AS ConPhaiThu,
             TonDauKy,
             TienQuaHan
         FROM CustomerSummary
-        WHERE TonDauKy <> 0 OR DoanhThu <> 0 OR DaThu <> 0 OR (TonDauKy + DoanhThu - DaThu) <> 0
+        WHERE TonDauKy <> 0 OR DoanhThu <> 0 OR TraHang <> 0 OR DaThu <> 0
+           OR (TonDauKy + DoanhThu - TraHang - DaThu) <> 0
     )
     SELECT *
     FROM Calculated
@@ -228,6 +263,8 @@ BEGIN
     SELECT @StartBalance = 
         ISNULL((SELECT SUM(bh.TongCong) FROM BAN_ChungTuBanHang bh WHERE bh.IDKhachHang = @IDKhachHang AND bh.IsDeleted = 0 AND bh.TrangThai = 2 AND (@TuNgay IS NULL OR CAST(bh.NgayChungTu AS DATE) < CAST(@TuNgay AS DATE))), 0)
         -
+        ISNULL((SELECT SUM(th.SoTienTruCongNo) FROM BAN_TraHangBan th WHERE th.IDKhachHang = @IDKhachHang AND th.TrangThai = 2 AND th.SoTienTruCongNo IS NOT NULL AND (@TuNgay IS NULL OR CAST(th.NgayChungTu AS DATE) < CAST(@TuNgay AS DATE))), 0)
+        -
         ISNULL((SELECT SUM(pt.SoTienThu) FROM KT_PhieuThu pt WHERE pt.IDKhachHang = @IDKhachHang AND pt.TrangThai = 2 AND (@TuNgay IS NULL OR CAST(pt.NgayThu AS DATE) < CAST(@TuNgay AS DATE))), 0);
 
     -- Temp table to collect transactions
@@ -272,6 +309,25 @@ BEGIN
       AND bh.TrangThai = 2
       AND (@TuNgay IS NULL OR CAST(bh.NgayChungTu AS DATE) >= CAST(@TuNgay AS DATE))
       AND (@DenNgay IS NULL OR CAST(bh.NgayChungTu AS DATE) <= CAST(@DenNgay AS DATE));
+
+    -- 2b. Trả hàng (giảm công nợ: Phải thu âm)
+    INSERT INTO #Ledger (SortDate, Ngay, SoChungTu, LoaiChungTu, DienGiai, PhaiThu, ThanhToan, SortOrder)
+    SELECT
+        CAST(th.NgayChungTu AS DATETIME) + CAST(CAST(ISNULL(th.NgayTao, th.NgayChungTu) AS TIME) AS DATETIME),
+        CONVERT(VARCHAR(10), th.NgayChungTu, 103),
+        th.SoChungTu,
+        N'TRẢ HÀNG',
+        LEFT(N'Trả hàng' + ISNULL(N' đơn ' + dh.SoDonHang, N'') + ISNULL(N' - ' + NULLIF(LTRIM(RTRIM(th.LyDoTraHang)), N''), N''), 500),
+        -th.SoTienTruCongNo,
+        0,
+        2
+    FROM BAN_TraHangBan th
+    LEFT JOIN NS_DonDatHang dh ON dh.ID = th.IDDonDatHang
+    WHERE th.IDKhachHang = @IDKhachHang
+      AND th.TrangThai = 2
+      AND th.SoTienTruCongNo IS NOT NULL
+      AND (@TuNgay IS NULL OR CAST(th.NgayChungTu AS DATE) >= CAST(@TuNgay AS DATE))
+      AND (@DenNgay IS NULL OR CAST(th.NgayChungTu AS DATE) <= CAST(@DenNgay AS DATE));
 
     -- 3. Receipts (Thanh toán)
     INSERT INTO #Ledger (SortDate, Ngay, SoChungTu, LoaiChungTu, DienGiai, PhaiThu, ThanhToan, SortOrder)

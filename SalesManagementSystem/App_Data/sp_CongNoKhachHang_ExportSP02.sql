@@ -21,6 +21,13 @@ BEGIN
         ), 0) 
         - 
         ISNULL((
+            SELECT SUM(th.SoTienTruCongNo)
+            FROM BAN_TraHangBan th
+            WHERE th.IDKhachHang = kh.ID AND th.TrangThai = 2 AND th.SoTienTruCongNo IS NOT NULL
+              AND (@TuNgay IS NULL OR th.NgayChungTu < @TuNgay)
+        ), 0)
+        - 
+        ISNULL((
             SELECT SUM(pt.SoTienThu)
             FROM BAN_PhieuThuKhachHang pt
             WHERE pt.IDKhachHang = kh.ID AND pt.IsDeleted = 0 AND pt.TrangThai = 2
@@ -35,6 +42,15 @@ BEGIN
               AND (@TuNgay IS NULL OR ct.NgayChungTu >= @TuNgay)
               AND (@DenNgay IS NULL OR ct.NgayChungTu <= @DenNgay)
         ), 0) AS DoanhThu,
+
+        -- Trả hàng trong kỳ (phiếu trả hàng đã ghi sổ, giảm công nợ)
+        ISNULL((
+            SELECT SUM(th.SoTienTruCongNo)
+            FROM BAN_TraHangBan th
+            WHERE th.IDKhachHang = kh.ID AND th.TrangThai = 2 AND th.SoTienTruCongNo IS NOT NULL
+              AND (@TuNgay IS NULL OR th.NgayChungTu >= @TuNgay)
+              AND (@DenNgay IS NULL OR th.NgayChungTu <= @DenNgay)
+        ), 0) AS TraHang,
         
         -- Thanh toán trong kỳ
         ISNULL((

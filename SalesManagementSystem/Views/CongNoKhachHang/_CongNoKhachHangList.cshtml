@@ -2,6 +2,7 @@
 
 @{
     decimal tongPhaiThu   = ViewBag.TongPhaiThu ?? 0M;
+    decimal tongTraHang   = ViewBag.TongTraHang ?? 0M;
     decimal tongDaThu     = ViewBag.DaThu ?? 0M;
     decimal tongConLai    = ViewBag.ConPhaiThu ?? 0M;
     decimal tongTonDauKy  = ViewBag.TongTonDauKy ?? 0M;
@@ -16,7 +17,7 @@
      data-cong-no-qua-han="@(ViewBag.CongNoQuaHan ?? 0)">
     <div class="card-body p-0">
         <div class="table-responsive" style="min-height:350px;">
-            <table id="tblCongNoKhachHangList" class="table table-custom table-bordered table-hover mb-0" style="width:100%; min-width:1100px;">
+            <table id="tblCongNoKhachHangList" class="table table-custom table-bordered table-hover mb-0" style="width:100%; min-width:1220px;">
                 <thead>
                     <tr>
                         <th width="80" class="text-center fw-bold">Thao tác</th>
@@ -25,6 +26,7 @@
                         <th width="100" class="text-center fw-bold">Điện thoại</th>
                         <th width="125" class="text-center fw-bold">Nợ đầu kỳ</th>
                         <th width="125" class="text-center fw-bold">Doanh thu</th>
+                        <th width="120" class="text-center fw-bold" title="Phiếu trả hàng đã ghi sổ - làm giảm công nợ">Trả hàng</th>
                         <th width="125" class="text-center fw-bold">Nợ cuối kỳ</th>
                         <th width="125" class="text-center fw-bold">Đã thu</th>
                         <th width="125" class="text-center fw-bold">Còn phải thu</th>
@@ -83,6 +85,7 @@
                                 <td class="text-center align-middle">@item.DienThoai</td>
                                 <td class="text-end align-middle fw-semibold text-secondary">@item.TonDauKy.ToString("N0")</td>
                                 <td class="text-end align-middle fw-semibold text-dark">@item.DoanhThu.ToString("N0")</td>
+                                <td class="text-end align-middle fw-semibold @(item.TraHang != 0 ? "" : "text-muted")" style="@(item.TraHang != 0 ? "color:#e67e22;" : "")">@item.TraHang.ToString("N0")</td>
                                 <td class="text-end align-middle fw-bold text-danger">@item.LuyKe.ToString("N0")</td>
                                 <td class="text-end align-middle text-success fw-semibold">@item.DaThu.ToString("N0")</td>
                                 <td class="text-end align-middle @(item.ConPhaiThu > 0 ? "text-danger fw-bold" : "text-muted")">
@@ -106,6 +109,7 @@
                             <td colspan="4" class="text-end align-middle text-uppercase fw-bold text-dark">Tổng cộng:</td>
                             <td class="text-end align-middle text-secondary fw-bold">@tongTonDauKy.ToString("N0")</td>
                             <td class="text-end align-middle text-dark fw-bold">@tongPhaiThu.ToString("N0")</td>
+                            <td class="text-end align-middle fw-bold" style="color:#e67e22;">@tongTraHang.ToString("N0")</td>
                             <td class="text-end align-middle text-danger fw-bold">@tongNoCuoiKy.ToString("N0")</td>
                             <td class="text-end align-middle text-success fw-bold">@tongDaThu.ToString("N0")</td>
                             <td class="text-end align-middle text-danger fw-bold">@tongConLai.ToString("N0")</td>
@@ -115,7 +119,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="10" class="text-center text-muted py-4">
+                            <td colspan="11" class="text-center text-muted py-4">
                                 <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
                                 Không có dữ liệu công nợ khách hàng
                             </td>

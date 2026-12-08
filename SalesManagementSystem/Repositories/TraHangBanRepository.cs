@@ -111,6 +111,24 @@ namespace SalesManagementSystem.Repositories
         private const string UpdatePhiVanChuyenSql =
             "UPDATE BAN_TraHangBan SET PhiVanChuyen = @PhiVanChuyen WHERE ID = @ID";
 
+        // Công nợ khách hàng: tính lại "dòng công nợ" (SoTienTruCongNo) của phiếu trả hàng.
+        // Phiếu Đã ghi => trừ công nợ; phiếu nháp / đã hủy => bỏ trừ.
+        // Yêu cầu đã chạy SQL_Scripts/TraHangBan_TruCongNoKhachHang.sql.
+        private const string CapNhatCongNoSp = "sp_BAN_TraHangBan_CapNhatCongNo";
+
+        private static void CapNhatCongNo(IDbConnection conn, IDbTransaction tr, int idTraHang)
+        {
+            conn.Execute(CapNhatCongNoSp, new { ID = idTraHang, ChiXem = false },
+                transaction: tr, commandType: CommandType.StoredProcedure);
+        }
+
+        // Rollback an toàn: SP con có thể đã tự ROLLBACK khi lỗi, khi đó Rollback() ném lỗi
+        // khác và che mất lỗi gốc => bỏ qua lỗi rollback, giữ lỗi gốc.
+        private static void RollbackSafe(IDbTransaction tr)
+        {
+            try { tr.Rollback(); } catch { }
+        }
+
         public int Insert(TraHangBan traHang, List<TraHangBanChiTiet> chiTiets)
         {
             using (var conn = _db.CreateConnection())
@@ -260,11 +278,14 @@ namespace SalesManagementSystem.Repositories
                             conn.Execute(addInvSql, new { ID = traHang.ID, NguoiTao = traHang.NguoiCapNhat }, transaction: tr);
                         }
 
+                        // Sửa phiếu đã ghi => tiền trả thay đổi => tính lại số tiền trừ công nợ
+                        CapNhatCongNo(conn, tr, traHang.ID);
+
                         tr.Commit();
                     }
                     catch
                     {
-                        tr.Rollback();
+                        RollbackSafe(tr);
                         throw;
                     }
                 }
@@ -281,17 +302,38 @@ namespace SalesManagementSystem.Repositories
 
         public void GhiSo(int id, int nguoiThucHien)
         {
-            using (var conn = _db.CreateConnection())
-            {
-                conn.Execute("sp_BAN_TraHangBan_GhiSo", new { ID = id, NguoiThucHien = nguoiThucHien }, commandType: CommandType.StoredProcedure);
-            }
+            ThucHienVaCapNhatCongNo("sp_BAN_TraHangBan_GhiSo", id, nguoiThucHien);
         }
 
         public void Huy(int id, int nguoiThucHien)
         {
+            ThucHienVaCapNhatCongNo("sp_BAN_TraHangBan_Huy", id, nguoiThucHien);
+        }
+
+        // Chạy SP Ghi sổ / Hủy (nhập / xuất kho) rồi cập nhật công nợ khách hàng
+        // trong CÙNG 1 transaction: lỗi bước nào thì hoàn tác cả kho lẫn công nợ.
+        private void ThucHienVaCapNhatCongNo(string spName, int id, int nguoiThucHien)
+        {
             using (var conn = _db.CreateConnection())
             {
-                conn.Execute("sp_BAN_TraHangBan_Huy", new { ID = id, NguoiThucHien = nguoiThucHien }, commandType: CommandType.StoredProcedure);
+                conn.Open();
+                using (var tr = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        conn.Execute(spName, new { ID = id, NguoiThucHien = nguoiThucHien },
+                            transaction: tr, commandType: CommandType.StoredProcedure);
+
+                        CapNhatCongNo(conn, tr, id);
+
+                        tr.Commit();
+                    }
+                    catch
+                    {
+                        RollbackSafe(tr);
+                        throw;
+                    }
+                }
             }
         }
         

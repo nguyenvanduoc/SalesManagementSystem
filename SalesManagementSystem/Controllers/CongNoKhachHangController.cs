@@ -60,6 +60,7 @@ namespace SalesManagementSystem.Controllers
 
             // Dashboard ViewBags
             ViewBag.TongPhaiThu = list.Sum(x => x.DoanhThu);
+            ViewBag.TongTraHang = list.Sum(x => x.TraHang);
             ViewBag.DaThu = list.Sum(x => x.DaThu);
             ViewBag.ConPhaiThu = list.Sum(x => x.ConPhaiThu);
             ViewBag.TongTonDauKy = list.Sum(x => x.TonDauKy);
@@ -102,6 +103,7 @@ namespace SalesManagementSystem.Controllers
 
                 // Dashboard ViewBags
                 ViewBag.TongPhaiThu = list.Sum(x => x.DoanhThu);
+                ViewBag.TongTraHang = list.Sum(x => x.TraHang);
                 ViewBag.DaThu = list.Sum(x => x.DaThu);
                 ViewBag.ConPhaiThu = list.Sum(x => x.ConPhaiThu);
                 ViewBag.TongTonDauKy = list.Sum(x => x.TonDauKy);
@@ -142,6 +144,7 @@ namespace SalesManagementSystem.Controllers
                     SoDienThoai = item.DienThoai,
                     DuDauKy = item.TonDauKy,
                     DoanhThu = item.DoanhThu,
+                    TraHang = item.TraHang,
                     LuyKe = item.LuyKe,
                     DaThu = item.DaThu,
                     ConPhaiThu = item.ConPhaiThu,
@@ -220,7 +223,9 @@ namespace SalesManagementSystem.Controllers
                     KhachHang = item.TenKhachHang ?? "",
                     DauKy = item.DuDauKy,
                     DuDauKy = item.DuDauKy,
-                    DoanhThu = item.DoanhThu,
+                    // Biểu mẫu SP02 không có cột trả hàng => Doanh thu xuất ra là doanh thu thuần (đã trừ trả hàng)
+                    DoanhThu = item.DoanhThu - item.TraHang,
+                    TraHang = item.TraHang,
                     ThanhToan = item.ThanhToan,
                     DaThu = item.ThanhToan,
                     SoDuCuoiKy = item.DuCuoiKy,
@@ -286,6 +291,8 @@ namespace SalesManagementSystem.Controllers
 
                 // Summary stats for the ledger modal
                 ViewBag.TotalPhaiThu = details.Where(x => x.LoaiChungTu == "BÁN HÀNG").Sum(x => x.PhaiThu);
+                // Dòng TRẢ HÀNG có Phải thu âm => đổi dấu để hiển thị tổng trả hàng là số dương
+                ViewBag.TotalTraHang = -details.Where(x => x.LoaiChungTu == "TRẢ HÀNG").Sum(x => x.PhaiThu);
                 ViewBag.TotalThanhToan = details.Where(x => x.LoaiChungTu == "PHIẾU THU").Sum(x => x.ThanhToan);
                 var lastRow = details.LastOrDefault();
                 ViewBag.CurrentBalance = lastRow != null ? lastRow.ConLai : 0M;

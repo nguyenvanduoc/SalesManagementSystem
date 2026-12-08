@@ -14,12 +14,15 @@ namespace SalesManagementSystem.Models.ViewModels
         public string TenTinh { get; set; }
         public string DienThoai { get; set; }
         public decimal DoanhThu { get; set; }
+        /// <summary>Tiền trả hàng trong kỳ (phiếu trả hàng đã ghi sổ) - làm giảm công nợ.</summary>
+        public decimal TraHang { get; set; }
         public decimal DaThu { get; set; }
         public decimal ConPhaiThu { get; set; }
         public decimal TonDauKy { get; set; }
         public decimal TienQuaHan { get; set; }
         
-        public decimal LuyKe => TonDauKy + DoanhThu;
+        /// <summary>Nợ cuối kỳ (trước khi trừ đã thu) = Nợ đầu kỳ + Doanh thu - Trả hàng.</summary>
+        public decimal LuyKe => TonDauKy + DoanhThu - TraHang;
 
         public string TrangThai
         {

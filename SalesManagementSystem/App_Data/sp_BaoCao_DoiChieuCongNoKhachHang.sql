@@ -33,6 +33,13 @@ BEGIN
       AND (@IDKhachHang IS NULL OR th.IDKhachHang = @IDKhachHang)
       AND CAST(th.NgayChungTu AS DATE) < CAST(@TuNgay AS DATE);
 
+    -- Cộng phí bốc xếp + phí vận chuyển của phiếu trả (công ty chịu, cộng vào tiền hoàn khách)
+    SELECT @TongTraDauKy = @TongTraDauKy + ISNULL(SUM(ISNULL(th.PhiBocXep, 0) + ISNULL(th.PhiVanChuyen, 0)), 0)
+    FROM BAN_TraHangBan th
+    WHERE th.TrangThai = 2
+      AND (@IDKhachHang IS NULL OR th.IDKhachHang = @IDKhachHang)
+      AND CAST(th.NgayChungTu AS DATE) < CAST(@TuNgay AS DATE);
+
     -- Tổng thu tiền trước TuNgay
     DECLARE @TongThuDauKy DECIMAL(18,2) = 0;
     SELECT @TongThuDauKy = ISNULL(SUM(SoTienThu), 0)
@@ -153,6 +160,45 @@ BEGIN
     LEFT JOIN DM_TinhThanh tt ON kh.IDTinhThanh = tt.ID
     LEFT JOIN DM_SanPham sp ON ct.IDSanPham = sp.ID
     WHERE th.TrangThai = 2
+      AND (@IDKhachHang IS NULL OR th.IDKhachHang = @IDKhachHang)
+      AND (@SoChungTu IS NULL OR @SoChungTu = '' OR th.SoChungTu LIKE '%' + @SoChungTu + '%')
+      AND CAST(th.NgayChungTu AS DATE) >= CAST(@TuNgay AS DATE)
+      AND CAST(th.NgayChungTu AS DATE) <= CAST(@DenNgay AS DATE);
+
+    -- Insert Phí bốc xếp / vận chuyển của phiếu trả hàng (1 dòng / phiếu, chỉ khi có phí)
+    INSERT INTO #PhatSinh (
+        NgayPhatSinh, SoChungTu, TenNhanVien, TenKhuVuc, TenTinh, TenKhachHang, LoaiPhatSinh, MaSanPham, TenSanPham, DienGiai, 
+        SoLuongBan, DonGiaBan, PhaiThu, DaThanhToan, ConNoLuyKe, GhiChu, 
+        LoaiDong, ThuTuSapXep, IDPhatSinh
+    )
+    SELECT 
+        th.NgayChungTu,
+        th.SoChungTu,
+        ISNULL(nv.HoTen, ISNULL(LTRIM(RTRIM(ISNULL(ns.HoDem, '') + ' ' + ISNULL(ns.Ten, ''))), '')),
+        ISNULL(kh.DiaChi, ''),
+        ISNULL(tt.TenTinhThanh, kh.DiaChi),
+        kh.TenKhachHang,
+        N'Trả hàng bán',
+        '',
+        N'Phí bốc xếp / vận chuyển trả hàng',
+        N'Phí bốc xếp: ' + FORMAT(ISNULL(th.PhiBocXep, 0), 'N0', 'vi-VN')
+            + N'; Phí vận chuyển: ' + FORMAT(ISNULL(th.PhiVanChuyen, 0), 'N0', 'vi-VN'),
+        0,
+        0,
+        -(ISNULL(th.PhiBocXep, 0) + ISNULL(th.PhiVanChuyen, 0)),
+        0,
+        0,
+        '',
+        2,
+        1,
+        th.ID
+    FROM BAN_TraHangBan th
+    LEFT JOIN NS_KhachHang kh ON th.IDKhachHang = kh.ID
+    LEFT JOIN NS_NhanVien nv ON kh.IDNhanVien = nv.ID
+    LEFT JOIN NS_NhanSu ns ON kh.IDNhanVien = ns.ID
+    LEFT JOIN DM_TinhThanh tt ON kh.IDTinhThanh = tt.ID
+    WHERE th.TrangThai = 2
+      AND ISNULL(th.PhiBocXep, 0) + ISNULL(th.PhiVanChuyen, 0) <> 0
       AND (@IDKhachHang IS NULL OR th.IDKhachHang = @IDKhachHang)
       AND (@SoChungTu IS NULL OR @SoChungTu = '' OR th.SoChungTu LIKE '%' + @SoChungTu + '%')
       AND CAST(th.NgayChungTu AS DATE) >= CAST(@TuNgay AS DATE)
