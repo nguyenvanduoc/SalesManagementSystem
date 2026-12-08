@@ -17,6 +17,23 @@
     <link rel="stylesheet" href="@Url.Content("~/Content/bootstrap-icons.min.css")" />
     <!-- Global Search CSS -->
     <link rel="stylesheet" href="@Url.Content("~/Content/css/global-search.css")" />
+    <!-- Chủ đề màu menu -->
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/menu-theme.css?v=1.0")" />
+    @{
+        var themeUser = Session[SalesManagementSystem.Helpers.CommonConstants.USER_SESSION] as SalesManagementSystem.Models.ViewModels.UserLoginViewModel;
+        // Lưu riêng theo từng tài khoản trên trình duyệt này
+        string menuThemeKey = "menuTheme_" + (themeUser != null ? themeUser.UserID.ToString() : "guest");
+    }
+    <script>
+        // Áp chủ đề đã lưu NGAY trong <head> (trước khi vẽ trang) để không bị nháy màu mặc định.
+        window.MENU_THEME_KEY = '@menuThemeKey';
+        try {
+            var savedMenuTheme = localStorage.getItem(window.MENU_THEME_KEY);
+            if (savedMenuTheme && /^[a-z0-9-]+$/.test(savedMenuTheme) && savedMenuTheme !== 'default') {
+                document.documentElement.setAttribute('data-menu-theme', savedMenuTheme);
+            }
+        } catch (e) { }
+    </script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
 
@@ -34,6 +51,18 @@
             --topbar-bg:        #17202a;
             --accent:           #1abc9c;
             --body-bg:          #f6f7f8; /* ASC body background */
+
+            /* Màu chữ / đường kẻ của menu: chủ đề sáng (Content/css/menu-theme.css) sẽ ghi đè */
+            --sidebar-text-hover:      #fff;
+            --sidebar-text-active:     #fff;
+            --sidebar-sub-active-text: #fff;
+            --sidebar-sub-active-bg:   rgba(255,255,255,0.1);
+            --sidebar-text-faded:      rgba(255,255,255,0.45);
+            --sidebar-tree-line:       rgba(255,255,255,0.5);
+            --sidebar-tree-dash:       rgba(255,255,255,0.4);
+            --sidebar-dot:             #fff;
+            --sidebar-divider:         rgba(255,255,255,.1);
+            --sidebar-shadow:          none;
         }
 
         /* ─── Reset & Base ───────────────────────────────── */
@@ -187,11 +216,14 @@
             bottom: 0;
             width: var(--sidebar-width);
             background: var(--sidebar-bg);
+            box-shadow: var(--sidebar-shadow);
             overflow-y: auto;
             overflow-x: hidden;
             z-index: 1040;
-            transition: width .28s ease, transform .28s ease;
+            transition: width .28s ease, transform .28s ease, background-color .2s;
         }
+        /* Nút thu/mở menu dùng class text-white của Bootstrap -> theo màu chủ đề */
+        .sidebar .btn-toggle.text-white { color: var(--sidebar-text-hover) !important; }
         .sidebar::-webkit-scrollbar { width: 4px; }
         .sidebar::-webkit-scrollbar-thumb { background: var(--sidebar-border); border-radius: 4px; }
 
@@ -229,11 +261,11 @@
         }
         .sidebar > ul > .nav-item > .nav-link:hover {
             background: var(--sidebar-hover);
-            color: #fff;
+            color: var(--sidebar-text-hover);
         }
         .sidebar > ul > .nav-item > .nav-link.active {
             background: var(--sidebar-active);
-            color: #fff;
+            color: var(--sidebar-text-active);
         }
 
         /* Nav group (Accordion) */
@@ -251,7 +283,7 @@
         }
         .sidebar .nav-group-toggle:hover {
             background: var(--sidebar-hover);
-            color: #fff;
+            color: var(--sidebar-text-hover);
         }
         .sidebar .nav-group-toggle .chevron {
             margin-left: auto;
@@ -267,7 +299,7 @@
             padding: 0;
             list-style: none;
             /* Vertical line */
-            border-left: 1px solid rgba(255, 255, 255, 0.5);
+            border-left: 1px solid var(--sidebar-tree-line);
             margin-left: 26px; /* align with the icon above */
             padding-top: 5px;
             padding-bottom: 5px;
@@ -285,7 +317,7 @@
             left: 0;
             width: 12px;
             height: 1px;
-            background-color: rgba(255, 255, 255, 0.4);
+            background-color: var(--sidebar-tree-dash);
         }
 
         /* Dấu chấm trắng cho item active */
@@ -296,7 +328,7 @@
             left: -3px; /* Đặt đè lên đường kẻ dọc */
             width: 7px;
             height: 7px;
-            background-color: #fff;
+            background-color: var(--sidebar-dot);
             border-radius: 50%;
             z-index: 2;
         }
@@ -314,15 +346,15 @@
             position: relative;
         }
         .sidebar .nav-group-collapse .nav-link.text-faded {
-            color: rgba(255, 255, 255, 0.45); /* Chỉ mờ khi cùng nhóm với item active */
+            color: var(--sidebar-text-faded); /* Chỉ mờ khi cùng nhóm với item active */
         }
         .sidebar .nav-group-collapse .nav-link:hover {
             background: transparent;
-            color: #fff;
+            color: var(--sidebar-text-hover);
         }
         .sidebar .nav-group-collapse .nav-link.active {
-            background: rgba(255,255,255,0.1);
-            color: #fff;
+            background: var(--sidebar-sub-active-bg);
+            color: var(--sidebar-sub-active-text);
             border-radius: 0 4px 4px 0;
             border-left: none;
             font-weight: 600;
@@ -330,7 +362,7 @@
 
         /* Separator */
         .sidebar hr.nav-divider {
-            border-color: rgba(255,255,255,.1);
+            border-color: var(--sidebar-divider);
             margin: 6px 14px;
         }
 
@@ -836,6 +868,11 @@
                         <i class="bi bi-key me-3 text-muted"></i> Đổi mật khẩu
                     </a>
                 </li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center py-2" href="#" onclick="MenuTheme.openPicker(); return false;">
+                        <i class="bi bi-palette me-3 text-muted"></i> Màu menu
+                    </a>
+                </li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
                     <a class="dropdown-item d-flex align-items-center py-2" href="@Url.Action("Logout", "Login")">
@@ -1024,6 +1061,39 @@
 <script src="@Url.Content("~/Scripts/phieu-xuat-kho.js?v=4.0")"></script>
 <script>
     if ($.fn.select2) {
+        // Select2 dùng DOM id làm khóa cache mặc định. Các tab có thể có cùng
+        // id field; dùng khóa riêng cho từng element trước mọi lần khởi tạo,
+        // kể cả Select2 AJAX do View tự cấu hình, để không đọc/xóa cache của tab khác.
+        var originalSelect2 = $.fn.select2;
+        var select2ElementSequence = 0;
+        var select2CachePrefix = 'spa-select2-' + Date.now() + '-';
+        $.fn.select2 = function (options) {
+            if (typeof options === 'string') {
+                return originalSelect2.apply(this, arguments);
+            }
+            var args = arguments;
+            // CHỈ khởi tạo trên thẻ <select>. Select2 gắn class "select2" lên chính
+            // <span class="select2 select2-container"> nó sinh ra, nên lệnh kiểu
+            // $('.select2').select2() ở một View sẽ khởi tạo Select2 lồng lên container
+            // của MỌI tab đang mở -> combobox hiện "Chọn..." + "No results found" cho tới khi F5.
+            this.not('select').each(function () {
+                if (window.console && console.warn) {
+                    console.warn('[Select2] Bỏ qua khởi tạo trên phần tử không phải <select>:', this);
+                }
+            });
+            this.filter('select').each(function () {
+                var $element = $(this);
+                // View có thể chủ động cấu hình lại. Destroy xóa data-select2-id,
+                // nên phải cấp khóa mới SAU destroy, trước khi tạo instance mới.
+                if ($element.data('select2')) {
+                    originalSelect2.call($element, 'destroy');
+                }
+                $element.attr('data-select2-id', select2CachePrefix + (++select2ElementSequence));
+                originalSelect2.apply($element, args);
+            });
+            return this;
+        };
+        $.extend($.fn.select2, originalSelect2);
         $.fn.select2.defaults.set("allowClear", true);
         $.fn.select2.defaults.set("placeholder", "Chọn...");
 
@@ -1216,9 +1286,10 @@
     });
 
     // Hàm hiển thị Form Modal qua AJAX (Tạo modal riêng cho từng tab)
-    function openFormModal(url) {
-        var ownerTabId = null;
-        if (lastClickedElement) {
+    // forceOwnerTabId (tùy chọn): 'global' = modal không thuộc tab nào, không bị ẩn khi chuyển tab
+    function openFormModal(url, forceOwnerTabId) {
+        var ownerTabId = forceOwnerTabId || null;
+        if (!ownerTabId && lastClickedElement) {
             var $pane = $(lastClickedElement).closest('.tab-pane');
             if ($pane.length > 0) {
                 ownerTabId = $pane.attr('id');
@@ -1270,6 +1341,12 @@
         });
     }
 
+    // Popup BẮT BUỘC đổi mật khẩu: gắn 'global' để TabManager không ẩn khi chuyển / khôi phục tab
+    function openForcedChangePassword() {
+        if ($('#formModal_global').hasClass('show')) return;
+        openFormModal('@Url.Action("ChangePassword", "NguoiDung")', 'global');
+    }
+
     // Bắt sự kiện submit form bên trong form-modal
     $(document).on('submit', '.form-modal-content form', function(e) {
         e.preventDefault();
@@ -1287,7 +1364,10 @@
                 if (res.success === true) {
                     $modal.modal('hide');
                     showToast('success', res.message);
-                    if (typeof TabManager !== 'undefined') {
+                    if (res.reload === true) {
+                        // Ví dụ: vừa đổi mật khẩu bắt buộc => tải lại để mở khóa menu / tab
+                        setTimeout(function () { location.reload(); }, 800);
+                    } else if (typeof TabManager !== 'undefined') {
                         TabManager.reloadActiveTabGrid(false);
                     } else if (typeof loadData === 'function') {
                         loadData('');
@@ -1342,7 +1422,10 @@
 
     // Global Ajax Error Handler
     $(document).ajaxError(function(event, jqxhr, settings, thrownError) {
-        if (jqxhr.status === 403) {
+        if (jqxhr.status === 428) {
+            // Server chặn vì chưa đổi mật khẩu lần đầu => mở (lại) popup bắt buộc đổi mật khẩu
+            openForcedChangePassword();
+        } else if (jqxhr.status === 403) {
             showToast('error', 'Từ chối truy cập: Bạn không có quyền thực hiện chức năng này.');
         } else if (jqxhr.status === 401) {
             showToast('error', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
@@ -1443,9 +1526,18 @@
                 });
             }
         }
+
+        @if (ViewBag.PhaiDoiMatKhau == true)
+        {
+            <text>
+        // 3. Người dùng chưa từng đổi mật khẩu => tự mở popup bắt buộc đổi mật khẩu (chỉ 1 lần, đổi xong không hiện nữa)
+        setTimeout(openForcedChangePassword, 300);
+            </text>
+        }
     });
 </script>
 @Scripts.Render("~/bundles/appscripts")
+<script src="@Url.Content("~/Scripts/menu-theme.js?v=1.0")"></script>
 @RenderSection("scripts", required: false)
 
 <script>
@@ -2001,6 +2093,9 @@
         });
     })();
 </script>
+
+<!-- Trợ lý ảo (Chatbot) -->
+@Html.Partial("_ChatbotWidget")
 </body>
 </html>
 
