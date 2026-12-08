@@ -372,6 +372,7 @@
     <Compile Include="Repositories\TraHangBanRepository.cs" />
     <Compile Include="Controllers\BAN_TraHangBanController.cs" />
     <Compile Include="Models\ViewModels\BaoCaoDoiChieuNhapNhaCungCapViewModel.cs" />
+    <Compile Include="Models\ViewModels\BaoCaoTongHopCongNoVanChuyenViewModel.cs" />
     <Compile Include="Models\ViewModels\PhieuNhapChiTietDetailViewModel.cs" />
     <Compile Include="Repositories\Interfaces\IBaoCaoDoiChieuNhapNhaCungCapRepository.cs" />
     <Compile Include="Repositories\BaoCaoDoiChieuNhapNhaCungCapRepository.cs" />
@@ -585,6 +586,7 @@
     <Content Include="Views\BaoCaoDoiChieuNhapNhaCungCap\_DanhSach.cshtml" />
     <Content Include="App_Data\insert_acl_BaoCaoDoiChieuNhapNhaCungCap.sql" />
     <Content Include="App_Data\BieuMau\THCNPT.xlsx" />
+    <Content Include="App_Data\BieuMau\THCNVT.xlsx" />
     <Content Include="Views\BaoCaoDoiChieuNhapNhaCungCap\_DetailsModal.cshtml" />
     <Content Include="Views\BaoCaoKetQuaHoatDongKinhDoanh\_DetailsModal.cshtml" />
     <Content Include="Views\PhieuThuKhachHang\_DetailInline.cshtml" />

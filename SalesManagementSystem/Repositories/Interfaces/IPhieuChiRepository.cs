@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SalesManagementSystem.Models.Entities;
 using SalesManagementSystem.Models.ViewModels;
@@ -32,6 +33,13 @@ namespace SalesManagementSystem.Repositories.Interfaces
         IEnumerable<dynamic> GetPhieuNhapDropdown(int? idNhaCungCap, int? currentPhieuNhapId = null);
         IEnumerable<dynamic> GetPhieuNhapThanhToanVanChuyen(int? idPhuongTien = null, string hoTenTaiXe = "", string tuNgay = "", string denNgay = "", string soPhieuNhap = "", int? trangThaiThanhToan = null, int pageIndex = 1, int pageSize = 20);
         dynamic GetCongNoVanChuyenTheoPhieuNhap(int idPhieuNhap);
+
+        /// <summary>
+        /// Tổng hợp công nợ vận tải theo từng đơn vị vận tải (phương tiện): số dư đầu kỳ (trước tuNgay),
+        /// phát sinh Nợ (tiền vận chuyển phiếu nhập Đã ghi) / Có (phiếu chi vận chuyển) trong kỳ.
+        /// Chỉ trả đơn vị có số liệu khác 0.
+        /// </summary>
+        IEnumerable<BaoCaoTongHopCongNoVanChuyenViewModel> GetTongHopCongNoVanChuyen(int? idPhuongTien, DateTime tuNgay, DateTime denNgay);
         IEnumerable<dynamic> GetNhanSuDropdown();
 
         // New methods for multiple allocations

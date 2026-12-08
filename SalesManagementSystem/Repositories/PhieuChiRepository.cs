@@ -886,5 +886,74 @@ namespace SalesManagementSystem.Repositories
                 return conn.QueryFirstOrDefault("sp_KT_PhieuChi_GetCongNoVanChuyenTheoPhieuNhap", new { IDPhieuNhap = idPhieuNhap }, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public IEnumerable<BaoCaoTongHopCongNoVanChuyenViewModel> GetTongHopCongNoVanChuyen(int? idPhuongTien, DateTime tuNgay, DateTime denNgay)
+        {
+            // - Phải trả (Nợ): tiền vận chuyển của phiếu nhập Đã ghi (TrangThai = 2), chưa xóa, theo NgayNhap.
+            //   Cách tính tiền vận chuyển giống sp_BaoCao_CongNoVanChuyen_GetList:
+            //   SUM(DonGiaVanChuyen * SoLuong) theo chi tiết, nếu phiếu không có chi tiết thì lấy TienVanChuyen.
+            // - Thanh toán (Có): SUM(KT_PhieuChi.SoTienChi) của phiếu chi vận chuyển (IDPhuongTien có giá trị),
+            //   TrangThai = 2, chưa xóa, theo NgayChi (giống cách tính Có của bảng tổng hợp NCC - THCNPT).
+            const string sql = @"
+                ;WITH PhieuNhap AS (
+                    SELECT pn.IDPhuongTien,
+                           CAST(pn.NgayNhap AS DATE) AS Ngay,
+                           ISNULL((
+                               SELECT SUM(ISNULL(ct.DonGiaVanChuyen, 0) * ISNULL(ct.SoLuong, 0))
+                               FROM KHO_PhieuNhap_ChiTiet ct
+                               WHERE ct.IDPhieuNhap = pn.ID
+                           ), ISNULL(pn.TienVanChuyen, 0)) AS TienVanChuyen
+                    FROM KHO_PhieuNhap pn
+                    WHERE pn.IsDeleted = 0
+                      AND pn.TrangThai = 2
+                      AND pn.IDPhuongTien IS NOT NULL
+                      AND (@IDPhuongTien IS NULL OR pn.IDPhuongTien = @IDPhuongTien)
+                      AND CAST(pn.NgayNhap AS DATE) <= @DenNgay
+                ),
+                Nhap AS (
+                    SELECT IDPhuongTien,
+                           SUM(CASE WHEN Ngay < @TuNgay THEN TienVanChuyen ELSE 0 END) AS TruocKy,
+                           SUM(CASE WHEN Ngay >= @TuNgay THEN TienVanChuyen ELSE 0 END) AS TrongKy
+                    FROM PhieuNhap
+                    GROUP BY IDPhuongTien
+                ),
+                Chi AS (
+                    SELECT pc.IDPhuongTien,
+                           SUM(CASE WHEN CAST(pc.NgayChi AS DATE) < @TuNgay THEN pc.SoTienChi ELSE 0 END) AS TruocKy,
+                           SUM(CASE WHEN CAST(pc.NgayChi AS DATE) >= @TuNgay THEN pc.SoTienChi ELSE 0 END) AS TrongKy
+                    FROM KT_PhieuChi pc
+                    WHERE pc.IsDeleted = 0
+                      AND pc.TrangThai = 2
+                      AND pc.IDPhuongTien IS NOT NULL
+                      AND (@IDPhuongTien IS NULL OR pc.IDPhuongTien = @IDPhuongTien)
+                      AND CAST(pc.NgayChi AS DATE) <= @DenNgay
+                    GROUP BY pc.IDPhuongTien
+                ),
+                TongHop AS (
+                    SELECT pt.ID AS IDPhuongTien,
+                           pt.TenPhuongTien,
+                           CAST(ISNULL(n.TruocKy, 0) - ISNULL(c.TruocKy, 0) AS DECIMAL(18, 2)) AS SoDuDauKy,
+                           CAST(ISNULL(n.TrongKy, 0) AS DECIMAL(18, 2)) AS PhatSinhNo,
+                           CAST(ISNULL(c.TrongKy, 0) AS DECIMAL(18, 2)) AS PhatSinhCo
+                    FROM DM_PhuongTien pt
+                    LEFT JOIN Nhap n ON n.IDPhuongTien = pt.ID
+                    LEFT JOIN Chi c ON c.IDPhuongTien = pt.ID
+                    WHERE n.IDPhuongTien IS NOT NULL OR c.IDPhuongTien IS NOT NULL
+                )
+                SELECT IDPhuongTien, TenPhuongTien, SoDuDauKy, PhatSinhNo, PhatSinhCo
+                FROM TongHop
+                WHERE SoDuDauKy <> 0 OR PhatSinhNo <> 0 OR PhatSinhCo <> 0
+                ORDER BY TenPhuongTien";
+
+            using (var conn = _db.CreateConnection())
+            {
+                return conn.Query<BaoCaoTongHopCongNoVanChuyenViewModel>(sql, new
+                {
+                    IDPhuongTien = idPhuongTien,
+                    TuNgay = tuNgay.Date,
+                    DenNgay = denNgay.Date
+                }).ToList();
+            }
+        }
     }
 }

@@ -21,5 +21,8 @@ namespace SalesManagementSystem.Helpers
 
         // Báo cáo đối chiếu nhập NCC: Bảng tổng hợp công nợ phải trả theo từng nhà cung cấp
         public const string TH_CONG_NO_PHAI_TRA_NCC = "THCNPT";
+
+        // Báo cáo công nợ vận tải: Bảng tổng hợp công nợ phải trả theo từng đơn vị vận tải
+        public const string TH_CONG_NO_VAN_TAI = "THCNVT";
     }
 }
